@@ -14,9 +14,6 @@ var SHEET_ID = 'PASTE_YOUR_SHEET_ID'; // from the Sheet's URL: docs.google.com/s
 var SECTIONS = [
   { id: 'school',      name: 'School',         icon: 'school',   color: 'blue',   kind: 'school',      areas: ['Classwork'] },
   { id: 'clubs',       name: 'Clubs',          icon: 'users',    color: 'teal',   kind: 'clubs',       areas: ['Clubs', 'Org work'] },
-  { id: 'channel1',    name: 'Channel 1',      icon: 'sparkles', color: 'violet', kind: 'brand',       areas: ['Channel 1'], youtube: '@your_channel', facebook: true },
-  { id: 'channel2',    name: 'Channel 2',      icon: 'cube',     color: 'green',  kind: 'brand',       areas: ['Channel 2'], youtube: '@your_other_channel' },
-  { id: 'betting',     name: 'Sports Betting', icon: 'ball',     color: 'amber',  kind: 'work',        areas: ['Sports Betting'] },
   { id: 'internships', name: 'Internships',    icon: 'briefcase', color: 'orange', kind: 'internships', areas: ['Internships', 'Exploratory Programs'] },
   { id: 'news',        name: 'News',           icon: 'news',     color: 'cyan',   kind: 'news',        areas: ['News'] },
   // Everything else: calendar events no other section claims, plus Sheet items whose area matches no section.
@@ -34,8 +31,7 @@ var CLUBS = [
 
 // Calendar event colors on Home. Classes and Canvas are always School; anything unmatched is gray ("other").
 var CATEGORY_RULES = [
-  { cat: 'channel1', title: /\bchannel 1\b/i },   // words in event titles that belong to each section
-  { cat: 'channel2', title: /\bchannel 2\b/i },
+  // words in event titles that belong to each section
   { cat: 'clubs',  title: /\bclub\b|\bgb?m\d*\b/i },
   { cat: 'internships', title: /^internships?\b|networks@|early talent|info session|coffee chat|superday|career fair|recruit/i }
 ];
@@ -68,7 +64,7 @@ var CLASS_PALETTE = ['#5b9dff', '#ff8a3d', '#f5c451', '#2dd4bf', '#ff5c9a', '#a7
 // Long calendar events (weeks or months) that are programs you're in, shown under Internships > Exploratory Programs.
 var PROGRAM_RE = /\b(launch|program|fellowship|externship|academy|insight|edge|scholars?)\b/i;
 // Every-day to-dos for Home, used to start the "Daily" tab the first time (area | item). Edit them in the Sheet after that.
-var DAILY_SEED = [['Channel 1', 'Post a video']];
+var DAILY_SEED = [['Misc', 'Plan tomorrow']];
 var KEEP_DAYS = 92;
 var DAY = 86400000;
 
