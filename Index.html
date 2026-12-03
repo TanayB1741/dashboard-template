@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="theme-color" content="#0a0d12">
+<style>
+  :root {
+    --bg: #0a0d12; --card: #11161d; --card2: #151b24; --line: #1f2731; --text: #e8edf3; --muted: #8391a3; --dim: #556173;
+    --blue: #5b9dff; --pink: #ff5c9a; --red: #ff5a5a; --violet: #a78bfa; --teal: #2dd4bf; --gray: #8a94a6;
+    --amber: #f5c451; --green: #4ade80; --orange: #ff8a3d;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+         background: radial-gradient(900px 500px at 10% -10%, #14213a55, transparent), var(--bg); min-height: 100vh; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 18px 120px; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  .label { font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .muted { color: var(--muted); } .dim { color: var(--dim); }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .clock { font: 600 46px/1 var(--mono); letter-spacing: -.02em; }
+  .when { margin-top: 6px; } .when b { font-weight: 600; letter-spacing: .08em; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 14px; font-size: 13px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); flex: none; }
+
+  .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 18px; overflow: hidden; }
+  .cell { padding: 18px 22px; border-left: 1px solid var(--line); display: block; }
+  .cell:first-child { border-left: 0; }
+  .big { font-size: 44px; font-weight: 600; line-height: 1.05; margin: 10px 0 6px; letter-spacing: -.02em; }
+
+  .two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; margin-bottom: 26px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 12px; font-size: 13px; }
+  h2 { font-size: 22px; font-weight: 600; margin: 0 0 14px; }
+  .sec-title { margin: 4px 0 12px; }
+
+  .row { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; padding-top: 2px; }
+  .row .t { font-weight: 500; } .row .s { color: var(--muted); font-size: 13px; }
+  .row .r { text-align: right; white-space: nowrap; font: 500 12px/1.6 var(--mono); }
+  .bad { color: var(--red); } .warn { color: var(--amber); } .ok { color: var(--green); }
+  .empty { color: var(--dim); font-size: 14px; padding: 6px 0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: -2px 0 12px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+  .tl { display: grid; grid-template-columns: 76px 14px 1fr; gap: 0 10px; align-items: start; padding: 8px 6px 8px 0; border-radius: 12px; }
+  .tl .tm { font: 500 12px/1.9 var(--mono); color: var(--muted); text-align: right; }
+  .tl .pin { width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 35%, transparent); }
+  .tl .tt { font-weight: 500; color: color-mix(in srgb, var(--c) 30%, var(--text)); }
+  .tl .ts { color: var(--muted); font-size: 13px; }
+  .tl .tag { font: 600 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--c); margin-left: 8px; }
+  .tl.now { background: color-mix(in srgb, var(--c) 10%, transparent); }
+  .tl.now .pin { background: var(--c); box-shadow: 0 0 12px var(--c); }
+  .tl.past { opacity: .4; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .tile { position: relative; display: block; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 20px; overflow: hidden; transition: transform .15s, border-color .15s; }
+  .tile:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 45%, var(--line)); }
+  .tile::after { content: ""; position: absolute; left: 18px; bottom: 0; width: 42%; height: 3px; border-radius: 3px 3px 0 0; background: var(--c); box-shadow: 0 0 16px var(--c); }
+  .tile::before { content: ""; position: absolute; inset: auto -30% -60% -30%; height: 90%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 16%, transparent), transparent); pointer-events: none; }
+  .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); flex: none; }
+  .ic svg { width: 21px; height: 21px; }
+  .tile .head { display: flex; justify-content: space-between; align-items: center; }
+  .tile .name { font-weight: 600; margin-top: 14px; font-size: 16px; }
+  .tile .val { font-size: 34px; font-weight: 600; color: var(--c); margin-top: 4px; letter-spacing: -.02em; }
+  .tile .val small { font: 500 11px var(--mono); color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-left: 6px; }
+  .tile .sum { color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .spark { display: block; width: 100%; height: 28px; margin-top: 8px; }
+  .pill { font: 600 11px/1 var(--mono); letter-spacing: .06em; padding: 6px 9px; border-radius: 99px; text-transform: uppercase; border: 1px solid; white-space: nowrap; }
+  .pill.ok { color: var(--green); border-color: #4ade8040; background: #4ade8012; }
+  .pill.warn { color: var(--amber); border-color: #f5c45140; background: #f5c45112; }
+  .pill.bad { color: var(--red); border-color: #ff5a5a40; background: #ff5a5a12; }
+  .pill.idle { color: var(--muted); border-color: var(--line); background: transparent; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .stat .v { font-size: 32px; font-weight: 600; color: var(--c, var(--text)); margin: 8px 0 2px; letter-spacing: -.02em; }
+
+  .pagehead { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .back { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; cursor: pointer; }
+  .back svg { width: 18px; height: 18px; }
+  .pagehead h2 { margin: 0; }
+  .crumb { font: 500 12px var(--mono); color: var(--muted); }
+  .seg { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: 12px; padding: 3px; background: var(--card); }
+  .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 9px; font: 600 12px var(--mono); color: var(--muted); cursor: pointer; }
+  .seg button.on { background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--text); }
+
+  .plats { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .plat .ph { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .plat .ph .grow { flex: 1; min-width: 0; }
+  .plat .ph b { display: block; font-size: 16px; }
+  .plat .nums { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin-bottom: 14px; }
+  .plat .main { font-size: 36px; font-weight: 600; color: var(--c); letter-spacing: -.02em; line-height: 1; }
+  .plat .main small { font: 500 11px var(--mono); color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-left: 6px; }
+  .plat .tot { font: 500 13px var(--mono); } .plat .tot span { display: block; font-size: 10px; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
+  .chartbox { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+  .chartbox .ch { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .chartbox .ch b { font: 600 13px var(--mono); }
+  .chart { display: block; width: 100%; height: 90px; margin-bottom: 12px; }
+  .note { color: var(--dim); font-size: 12px; margin-top: 4px; }
+
+  .dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 4px; padding: 6px; background: #121821e6; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 22px; z-index: 5; }
+  .dock a { display: grid; justify-items: center; gap: 3px; padding: 8px 12px; border-radius: 16px; color: var(--muted); font-size: 11px; min-width: 62px; }
+  .dock a svg { width: 21px; height: 21px; }
+  .dock a.on { color: var(--text); background: #ffffff10; }
+  .dock a.on svg { color: var(--c); filter: drop-shadow(0 0 6px var(--c)); }
+
+  .vid { display: grid; grid-template-columns: 1fr auto auto auto; gap: 18px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .vid:first-of-type { border-top: 0; }
+  .vid .n { font: 500 13px var(--mono); text-align: right; } .vid .n span { display: block; font-size: 10px; color: var(--dim); letter-spacing: .1em; }
+
+  #gate { max-width: 360px; margin: 90px auto; }
+  input { font: inherit; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); width: 100%; margin-top: 10px; }
+  .btn { width: 100%; margin-top: 10px; padding: 11px; border-radius: 12px; border: 0; background: var(--blue); color: #061021; font-weight: 600; cursor: pointer; }
+  .err { color: var(--red); font-size: 13px; margin-top: 8px; }
+
+  @media (max-width: 820px) {
+    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cell:nth-child(3) { border-left: 0; } .cell:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .two { grid-template-columns: minmax(0, 1fr); }
+    .big { font-size: 36px; } .clock { font-size: 38px; }
+  }
+  @media (max-width: 520px) {
+    main { padding: 16px 12px 120px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tile { padding: 14px 14px 18px; } .tile .val { font-size: 28px; } .tile .val small { display: block; margin: 2px 0 0; }
+    .cell { padding: 14px 16px; }
+    .plats { grid-template-columns: minmax(0, 1fr); }
+    .seg { margin-left: 0; }
+    .dock { max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; }
+    .dock a { min-width: 0; padding: 8px 8px; font-size: 10px; flex: none; }
+    .vid { grid-template-columns: 1fr auto; } .vid .n.x { display: none; }
+    .stats { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+    .stat { padding: 12px 14px; } .stat .v { font-size: 24px; }
+  }
+  /* --- v6 additions --- */
+  :root { --cyan: #38bdf8; }
+  html, body { background-color: var(--bg); overscroll-behavior-y: none; }
+  .top { align-items: flex-start; }
+  .hello { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .top .clock { font-size: 40px; text-align: right; }
+  .top .right { display: grid; justify-items: end; gap: 8px; }
+  .when b { display: block; margin-top: 8px; }
+  .next .big { font-size: 22px; line-height: 1.2; margin: 10px 0 6px; font-weight: 600; color: var(--c); }
+  .week { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .day { background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 10px; min-height: 120px; }
+  .day h4 { margin: 0 0 8px; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+  .day h4 span { color: var(--text); font-size: 14px; letter-spacing: 0; }
+  .ev { border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); border-radius: 0 8px 8px 0; padding: 5px 7px; margin-bottom: 6px; font-size: 12px; line-height: 1.3; }
+  .ev i { display: block; font: 500 10px var(--mono); font-style: normal; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tabs a { padding: 8px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 14px; color: var(--muted); }
+  .tabs a.on { color: var(--text); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); background: color-mix(in srgb, var(--c) 14%, var(--card)); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .cd { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; vertical-align: 1px; }
+  .feed a.row:hover .t { text-decoration: underline; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  .cal-month { margin-top: 14px; } .cal-head { display: flex; justify-content: space-between; margin-bottom: 6px; font-weight: 600; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-dow { font: 600 10px var(--mono); color: var(--dim); text-align: center; }
+  .cal-cell { min-height: 46px; border-radius: 8px; padding: 4px 5px; font-size: 11px; color: var(--dim); border: 1px solid transparent; display: flex; flex-direction: column; justify-content: space-between; }
+  .cal-cell.pos { background: #4ade8022; border-color: #4ade8055; color: var(--muted); }
+  .cal-cell.neg { background: #ff5a5a22; border-color: #ff5a5a55; color: var(--muted); }
+  .cal-cell b { font: 600 11px var(--mono); }
+  .cal-cell.pos b { color: var(--green); } .cal-cell.neg b { color: var(--red); }
+  @media (max-width: 820px) {
+    .week { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+    .day { flex: 0 0 62%; scroll-snap-align: start; }
+    .hello { font-size: 28px; } .top .clock { font-size: 30px; }
+  }
+  .sub .top { display: none; }
+  .stat .v.pos { color: var(--green); } .stat .v.neg { color: var(--red); }
+  /* --- v7 additions --- */
+  .card[style] > h3 { color: var(--c); }
+  .ax { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; margin-bottom: 12px; }
+  .ax .yt { grid-column: 1 / -1; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .ax .yl { display: flex; flex-direction: column; justify-content: space-between; font: 500 10px var(--mono); color: var(--dim); text-align: right; }
+  .ax .chart { margin: 0; }
+  .ax .xl { display: flex; justify-content: space-between; gap: 8px; font: 500 10px var(--mono); color: var(--dim); }
+  .ax .xl b { color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+  .ch2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; } .ch2 h3 { margin: 0; }
+  .sel { width: auto; margin: 0; padding: 7px 10px; font: 600 12px var(--mono); border-radius: 10px; background: var(--card2); color: var(--text); border: 1px solid var(--line); }
+  .vid .n.on { color: var(--c); }
+  .ck { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 10px 8px; border-radius: 12px; cursor: pointer; border-top: 1px solid var(--line); }
+  .ck:first-of-type { border-top: 0; }
+  .ck:hover { background: #ffffff06; }
+  .ck input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .ck .box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--c, var(--muted)); flex: none; margin-top: 1px; display: grid; place-items: center; transition: background .15s; }
+  .ck input:checked + .box { background: var(--c, var(--green)); }
+  .ck input:checked + .box::after { content: ""; width: 5px; height: 10px; border: solid #061021; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+  .ck input:focus-visible + .box { outline: 2px solid var(--c); outline-offset: 2px; }
+  .ck .grow { flex: 1; min-width: 0; } .ck .t { font-weight: 500; }
+  .ck .s, .ev2 .s { color: var(--muted); font-size: 13px; }
+  .ck .r { font: 500 12px/1.6 var(--mono); white-space: nowrap; }
+  .ck.done .t { text-decoration: line-through; color: var(--dim); }
+  .ev2 { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); }
+  .ev2:last-child { margin-bottom: 0; }
+  .ev2 .d { font: 600 12px var(--mono); color: var(--c); } .ev2 .t { font-weight: 500; }
+  .ev2 .split { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .pill.c { color: var(--c); border-color: color-mix(in srgb, var(--c) 40%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); }
+  .story { display: block; padding: 14px 16px; margin-bottom: 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, var(--card)), var(--card)); transition: border-color .15s, transform .15s; }
+  .grid2 .story { margin-bottom: 0; }
+  .story:hover { border-color: var(--c); transform: translateY(-1px); }
+  .story .k { font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); display: flex; justify-content: space-between; gap: 10px; }
+  .story .t { font-weight: 600; font-size: 16px; margin-top: 6px; line-height: 1.35; }
+  .tile.wide { grid-column: span 2; } .tile.wide .val { font-size: 56px; }
+  .cal-cell b { font-size: 10px; letter-spacing: -.02em; }
+  /* --- v8 additions --- */
+  .stack { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .ck { transition: opacity .35s, max-height .35s .25s, padding .35s .25s; max-height: 200px; overflow: hidden; }
+  .ck.gone { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; pointer-events: none; }
+  .ck.gone .box { background: var(--c, var(--green)); }
+  .ql a b { font-weight: 600; }
+  a.ev2:hover .t { text-decoration: underline; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; gap: 14px;
+           max-width: calc(100vw - 24px); padding: 10px 10px 10px 16px; border-radius: 14px; background: #1b2330f2; border: 1px solid var(--line); box-shadow: 0 8px 30px #0008; font-size: 14px; }
+  .toast[hidden] { display: none; }
+  .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toast button { border: 0; border-radius: 10px; padding: 8px 14px; background: var(--green); color: #061021; font-weight: 700; cursor: pointer; flex: none; }
+  .ql { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 18px; font-size: 13px; }
+  .ql .label { color: var(--c); margin-right: 4px; }
+  .ql a { padding: 7px 13px; border-radius: 99px; font-weight: 600; border: 1px solid color-mix(in srgb, var(--c) 40%, var(--line)); background: color-mix(in srgb, var(--c) 12%, var(--card)); }
+  .ql a:hover { border-color: var(--c); }
+</style>
+</head>
+<body>
+<main>
+  <div id="gate" hidden>
+    <div class="label">Dashboard</div>
+    <h2 style="margin-top:10px">Enter your key</h2>
+    <p class="muted">This device remembers it.</p>
+    <input id="keyInput" type="password" autocomplete="current-password" aria-label="Dashboard key">
+    <button class="btn" id="keyBtn">Open</button>
+    <div id="keyErr" class="err" role="alert"></div>
+  </div>
+  <div id="app" hidden>
+    <div class="top">
+      <div><div class="hello" id="hello"></div><div class="when" id="when"></div></div>
+      <div class="right"><div class="clock" id="clock"></div><span class="chip" id="updated"><span class="dot"></span>Loading</span></div>
+    </div>
+    <div id="view"></div>
+  </div>
+</main>
+<nav class="dock" id="dock" hidden></nav>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+  var URL_KEY = <?!= urlKey ?>;
+  // Used when the page is opened outside Apps Script (the home-screen app version).
+  var EXEC_URL = 'PASTE_YOUR_WEB_APP_URL'; // Deploy > Manage deployments > Web app URL (ends in /exec)
+  var key = URL_KEY || store('get') || '';
+  var DATA = null;
+  var NAME = ''; // your first name for the greeting
+  var RANGE = 28; // days shown on platform graphs
+
+  // Calendar categories: color + label. Keep ids in sync with CATEGORY_RULES in Code.gs.
+  var CATS = { school: ['blue', 'School'], clubs: ['teal', 'Clubs'], channel1: ['violet', 'Channel 1'], channel2: ['green', 'Channel 2'],
+               internships: ['orange', 'Internships'], other: ['pink', 'Misc'] };
+  var SHORT = { betting: 'Bets', internships: 'Intern', misc: 'Misc' };
+
+  var ICONS = {
+    home: '<path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+    school: '<path d="M22 9 12 5 2 9l10 4 10-4v6"/><path d="M6 10.6V16a6 3 0 0 0 12 0v-5.4"/>',
+    users: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/>',
+    sparkles: '<path d="M16 18a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zm0-12a2 2 0 0 1 2 2 2 2 0 0 1 2-2 2 2 0 0 1-2-2 2 2 0 0 1-2 2zM9 18a6 6 0 0 1 6-6 6 6 0 0 1-6-6 6 6 0 0 1-6 6 6 6 0 0 1 6 6z"/>',
+    cube: '<path d="M21 16.5V7.5L12 2.5 3 7.5v9l9 5 9-5z"/><path d="M3.3 7.2 12 12l8.7-4.8M12 22V12"/>',
+    ball: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+    news: '<path d="M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
+    folder: '<path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2"/>',
+    youtube: '<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/>',
+    instagram: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3"/><path d="M16.5 7.5v.01"/>',
+    facebook: '<path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3V3z"/>',
+    tiktok: '<path d="M21 7.9v4a10 10 0 0 1-5-1.9v4.5a6.5 6.5 0 1 1-8-6.3v4.3a2.5 2.5 0 1 0 4 2V3h4.1A6 6 0 0 0 21 7.9z"/>',
+    back: '<path d="m15 6-6 6 6 6"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>'
+  };
+  var PLAT_COLOR = { youtube: 'red', instagram: 'orange', tiktok: 'pink', facebook: 'blue' };
+
+  function icon(n) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || ICONS.folder) + '</svg>';
+  }
+  function store(op, v) {
+    try {
+      if (op === 'get') return localStorage.getItem('dashKey');
+      if (op === 'set') localStorage.setItem('dashKey', v);
+      if (op === 'del') localStorage.removeItem('dashKey');
+    } catch (e) { return null; } // shortcut: some phone browsers block storage here; use the ?k= link then
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function $(id) { return document.getElementById(id); }
+  var compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+  function num(n) { return n == null ? '-' : compact.format(n); }
+  function money(n) { return n == null ? '-' : (n < 0 ? '-$' : '+$') + Math.abs(n).toFixed(2); }
+  function cvar(c) { return /^#[0-9a-f]{3,8}$/i.test(c) ? c : 'var(--' + c + ')'; } // hex (calendar colors) or a theme color name
+  function shiftDay(day, n) {
+    var p = day.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2] + n);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function inRange(pts, days) { var cut = shiftDay(DATA.today, -days); return pts.filter(function (p) { return p.d > cut; }); }
+  function ago(at) {
+    if (!at) return '';
+    var m = Math.round((Date.now() - at) / 60000);
+    return m < 60 ? Math.max(m, 1) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
+  }
+  function short(d) { return new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' }); }
+
+  // ---------- data ----------
+  function showGate(msg) {
+    $('app').hidden = true; $('dock').hidden = true; $('gate').hidden = false;
+    $('keyErr').textContent = msg || ''; $('keyInput').focus();
+  }
+  // Inside Apps Script use google.script.run; as a standalone page, POST to the web app (text/plain, so no CORS preflight).
+  function fetchData(ok, fail) {
+    if (window.google && google.script && google.script.run) {
+      return google.script.run.withSuccessHandler(ok).withFailureHandler(fail).getData(key);
+    }
+    fetch(EXEC_URL, { method: 'POST', body: JSON.stringify({ key: key, action: 'read' }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.ok) ok(j.data); else fail(new Error(j.error)); })
+      .catch(fail);
+  }
+  function send(body, ok, fail) {
+    if (window.google && google.script && google.script.run) {
+      return google.script.run.withSuccessHandler(ok).withFailureHandler(fail).dashWrite(key, body);
+    }
+    fetch(EXEC_URL, { method: 'POST', body: JSON.stringify(Object.assign({ key: key }, body)) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.ok) ok(); else fail(new Error(j.error)); })
+      .catch(fail);
+  }
+  function load() {
+    if (!key) return showGate();
+    fetchData(function (d) { store('set', key); DATA = d; $('gate').hidden = true; $('app').hidden = false; $('dock').hidden = false; route(); },
+      function (err) {
+        if (/Wrong key/.test(err.message)) { key = ''; store('del'); showGate('That key didn\'t work.'); }
+        else { if ($('app').hidden) showGate('Error: ' + err.message); $('updated').innerHTML = '<span class="dot" style="background:var(--red);box-shadow:0 0 10px var(--red)"></span>' + esc('Couldn\'t refresh: ' + err.message); }
+      });
+  }
+
+  // ---------- charts (plain SVG) ----------
+  // Wraps a chart with y-axis values (top/middle/bottom), a y title, and first/last x labels with an x title.
+  function withAxes(svg, pts, lo, hi, ax) {
+    var f = ax.fmt || function (v) { return num(Math.round(v)); };
+    var xd = function (p) { return /^\d{4}-\d{2}-\d{2}$/.test(p.d) ? short(p.d + 'T12:00') : p.d; };
+    return '<div class="ax"><div class="yt">' + esc(ax.y) + '</div>' +
+      '<div class="yl"><span>' + esc(f(hi)) + '</span><span>' + esc(f((hi + lo) / 2)) + '</span><span>' + esc(f(lo)) + '</span></div>' + svg +
+      '<div></div><div class="xl"><span>' + esc(ax.first || xd(pts[0])) + '</span><b>' + esc(ax.x || 'Date') + '</b><span>' + esc(ax.last || xd(pts[pts.length - 1])) + '</span></div></div>';
+  }
+  function bars(pts, color, cls, ax) {
+    if (pts.length < 2) return '';
+    var W = 300, H = 90, bw = W / pts.length;
+    var max = Math.max.apply(null, pts.map(function (p) { return p.v; })) || 1;
+    var svg = '<svg class="' + (cls || 'chart') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + pts.map(function (p, i) {
+      var h = Math.max(1.5, p.v / max * (H - 4));
+      return '<rect x="' + (i * bw + bw * 0.15).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' + Math.max(0.8, bw * 0.7).toFixed(1) +
+        '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + color + '"><title>' + esc(p.d) + ': ' + num(p.v) + '</title></rect>';
+    }).join('') + '</svg>';
+    return ax ? withAxes(svg, pts, 0, max, ax) : svg;
+  }
+  function line(pts, color, ax) {
+    if (pts.length < 2) return '';
+    var W = 300, H = 90, vals = pts.map(function (p) { return p.v; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = hi - lo || 1;
+    var xy = pts.map(function (p, i) { return (i / (pts.length - 1) * W).toFixed(1) + ',' + (H - 6 - (p.v - lo) / span * (H - 12)).toFixed(1); });
+    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      '<polygon points="0,' + H + ' ' + xy.join(' ') + ' ' + W + ',' + H + '" fill="' + color + '" opacity=".12"/>' +
+      '<polyline points="' + xy.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+    return ax ? withAxes(svg, pts, lo, hi, ax) : svg;
+  }
+  // Values around zero: green above, red below, with a zero line. kind 'line' (running total) or 'bars' (per day).
+  function signed(pts, kind, ax) {
+    if (pts.length < 2) return '';
+    var W = 300, H = 110, vals = pts.map(function (p) { return p.v; });
+    var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals)), span = hi - lo || 1;
+    var y = function (v) { return 6 + (hi - v) / span * (H - 12); };
+    var svg = '<svg class="chart" style="height:150px" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      '<line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="var(--line)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>';
+    if (kind === 'bars') {
+      var bw = W / pts.length;
+      svg += pts.map(function (p, i) {
+        var top = Math.min(y(p.v), y(0)), h = Math.max(1, Math.abs(y(p.v) - y(0)));
+        return '<rect x="' + (i * bw + bw * 0.15).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + (bw * 0.7).toFixed(1) + '" height="' + h.toFixed(1) +
+          '" rx="1.5" fill="var(--' + (p.v >= 0 ? 'green' : 'red') + ')"><title>' + esc(p.d) + ': ' + money(p.v) + '</title></rect>';
+      }).join('') + '</svg>';
+    } else {
+      // One gradient that switches from green to red exactly at the break-even line.
+      var gid = 'g' + Math.random().toString(36).slice(2), z = (y(0) / H).toFixed(4);
+      var xy = pts.map(function (p, i) { return (i / (pts.length - 1) * W).toFixed(1) + ',' + y(p.v).toFixed(1); });
+      svg += '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">' +
+        '<stop offset="' + z + '" style="stop-color:var(--green)"/><stop offset="' + z + '" style="stop-color:var(--red)"/></linearGradient></defs>' +
+        '<polygon points="0,' + y(0).toFixed(1) + ' ' + xy.join(' ') + ' ' + W + ',' + y(0).toFixed(1) + '" fill="url(#' + gid + ')" opacity=".14"/>' +
+        '<polyline points="' + xy.join(' ') + '" fill="none" stroke="url(#' + gid + ')" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+    }
+    return ax ? withAxes(svg, pts, lo, hi, ax) : svg;
+  }
+  function sumByDay(plats, days) {
+    var by = {};
+    plats.forEach(function (p) { inRange(p.views || [], days).forEach(function (x) { by[x.d] = (by[x.d] || 0) + x.v; }); });
+    return Object.keys(by).sort().map(function (d) { return { d: d, v: by[d] }; });
+  }
+
+  // ---------- pieces ----------
+  function empty(t) { return '<div class="empty">' + esc(t) + '</div>'; }
+  function rows(list, emptyText) {
+    if (!list || !list.length) return empty(emptyText || 'Nothing here.');
+    return list.map(function (x) {
+      var dot = x.color ? '<span class="cd" style="background:' + esc(x.color) + '"></span>' : '';
+      var inner = '<div><div class="t">' + dot + esc(x.title) + '</div>' + (x.sub ? '<div class="s">' + esc(x.sub) + '</div>' : '') + '</div>' +
+        '<div class="r ' + esc(x.tone || '') + '">' + esc(x.right || '') + (x.source ? '<div class="dim">' + esc(x.source) + '</div>' : '') + '</div>';
+      return x.url ? '<a class="row" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<div class="row">' + inner + '</div>';
+    }).join('');
+  }
+  // Checklists. Ticking an item fades it out everywhere on the page and saves it: Sheet items get status "done",
+  // daily to-dos and Canvas assignments are recorded in the Sheet's Done tab. If saving fails, it comes back.
+  var CK = [], GONE = {};
+  function ckKey(x) { return x.key || ('i:' + x.area + '|' + x.title).toLowerCase(); }
+  function checklist(list, emptyText) {
+    list = (list || []).filter(function (x) { return !GONE[ckKey(x)]; });
+    if (!list.length) return empty(emptyText || 'Nothing open.');
+    return list.map(function (x) {
+      var i = CK.push(x) - 1;
+      return '<label class="ck" data-k="' + esc(ckKey(x)) + '"' + (x.color ? ' style="--c:' + esc(cvar(x.color)) + '"' : '') + '>' +
+        '<input type="checkbox" onchange="toggleTask(' + i + ', this)"><span class="box"></span>' +
+        '<div class="grow"><div class="t">' + esc(x.title) + '</div>' + (x.sub ? '<div class="s">' + esc(x.sub) + '</div>' : '') + '</div>' +
+        '<div class="r ' + esc(x.tone || '') + '">' + esc(x.right || '') + '</div></label>';
+    }).join('');
+  }
+  function toggleTask(i, el) {
+    var x = CK[i], k = ckKey(x);
+    var same = [].slice.call(document.querySelectorAll('.ck')).filter(function (n) { return n.getAttribute('data-k') === k; });
+    GONE[k] = true;
+    same.forEach(function (n) { n.querySelector('input').checked = true; n.classList.add('gone'); });
+    var redraw = setTimeout(route, 650); // after the fade, redraw so empty lists say so
+    UNDO.push(x);
+    toast(x);
+    send(x.key ? { action: 'check', check: x.key, done: true } : { updates: [{ area: x.area, item: x.title, status: 'done', source: 'Dashboard' }] },
+      function () {}, function (err) {
+        clearTimeout(redraw);
+        delete GONE[k];
+        UNDO = UNDO.filter(function (u) { return u !== x; });
+        hideToast();
+        route();
+        alert('Couldn\'t save "' + x.title + '": ' + err.message);
+      });
+  }
+  // Undo: the toast's button or Ctrl+Z (Cmd+Z) brings back the last checked item, one at a time.
+  var UNDO = [], toastTimer;
+  function toast(x) {
+    var t = $('toast');
+    t.innerHTML = '<span>Checked off <b>' + esc(x.title) + '</b></span><button onclick="undoLast()">Undo</button>';
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 8000);
+  }
+  function hideToast() { $('toast').hidden = true; }
+  function undoLast() {
+    var x = UNDO.pop();
+    if (!x) return;
+    delete GONE[ckKey(x)];
+    hideToast();
+    route();
+    send(x.key ? { action: 'check', check: x.key, done: false } : { updates: [{ area: x.area, item: x.title, status: x.status || '', source: 'Dashboard' }] },
+      function () {}, function (err) {
+        GONE[ckKey(x)] = true;
+        route();
+        alert('Couldn\'t undo "' + x.title + '": ' + err.message);
+      });
+  }
+  document.addEventListener('keydown', function (e) {
+    var typing = /input|textarea|select/i.test((e.target || {}).tagName || '') && e.target.type !== 'checkbox';
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && UNDO.length && !typing) { e.preventDefault(); undoLast(); }
+  });
+  // Colored event cards: day on the left, title + details on the right. force = always use the given color.
+  function evCards(list, emptyText, color, force) {
+    if (!list || !list.length) return empty(emptyText);
+    return list.map(function (x) {
+      var c = cvar(force ? color : x.color || color || 'blue');
+      var inner = '<div class="d">' + esc(x.right) + '</div><div><div class="t">' + esc(x.title) + '</div>' +
+        (x.sub ? '<div class="s">' + esc(x.sub) + '</div>' : '') + '</div>';
+      return x.url ? '<a class="ev2" style="--c:' + esc(c) + '" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + inner + '</a>'
+                   : '<div class="ev2" style="--c:' + esc(c) + '">' + inner + '</div>';
+    }).join('');
+  }
+  // own=true: use each event's own color (its Google Calendar class color on School) instead of the category color.
+  function timeline(list, legend, own) {
+    if (!list.length) return empty('Nothing on the calendar today.');
+    var used = {};
+    list.forEach(function (x) { used[x.cat] = true; });
+    var leg = legend ? '<div class="legend">' + Object.keys(CATS).filter(function (c) { return used[c]; }).map(function (c) {
+      return '<span style="--c:' + cvar(CATS[c][0]) + '"><i></i>' + CATS[c][1] + '</span>';
+    }).join('') + '</div>' : '';
+    return leg + list.map(function (x) {
+      var c = own && x.color ? esc(x.color) : cvar((CATS[x.cat] || CATS.other)[0]);
+      return '<div class="tl ' + x.state + '" style="--c:' + c + '"><div class="tm">' + esc(x.time) + '</div><div class="pin"></div>' +
+        '<div><div class="tt">' + esc(x.title) + '</div><div class="ts">' +
+        esc([x.state === 'now' ? 'now until ' + x.end : 'until ' + x.end, x.location].filter(Boolean).join(' · ')) + '</div></div></div>';
+    }).join('');
+  }
+  function weekView(days, keep, own) {
+    return '<div class="week">' + days.map(function (w) {
+      var evs = w.events.filter(keep || function () { return true; });
+      return '<div class="day"><h4>' + esc(w.label) + '<span>' + w.date + '</span></h4>' + (evs.length ? evs.map(function (e) {
+        var c = own && e.color ? esc(e.color) : cvar((CATS[e.cat] || CATS.other)[0]);
+        return '<div class="ev" style="--c:' + c + '"><i>' + esc(e.time) + '</i>' + esc(e.title) + '</div>';
+      }).join('') : '<div class="dim" style="font-size:12px">Free</div>') + '</div>';
+    }).join('') + '</div>';
+  }
+  function tile(href, c, ic, name, val, valLabel, sum, badge, tone, extra, cls) {
+    return '<a class="tile ' + (cls || '') + '" href="' + href + '" style="--c:' + esc(cvar(c)) + '"><div class="head"><div class="ic">' + icon(ic) + '</div>' +
+      '<span class="pill ' + tone + '">' + esc(badge) + '</span></div><div class="name">' + esc(name) + '</div>' +
+      '<div class="val">' + esc(val) + '<small>' + esc(valLabel) + '</small></div><div class="sum">' + esc(sum) + '</div>' + (extra || '') + '</a>';
+  }
+  function quickLinks(list, color, area) {
+    return '<div class="ql" style="--c:' + esc(cvar(color)) + '"><span class="label">Quick links</span>' + (list && list.length ? list.map(function (l) {
+      return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener"><b>' + esc(l.title) + '</b></a>';
+    }).join('') : '<span class="dim">None yet. your AI adds them to the Links tab (area "' + esc(area) + '").</span>') + '</div>';
+  }
+  function tiles(list) { return '<div class="tiles" style="margin-bottom:18px">' + list.join('') + '</div>'; }
+  function pageHead(title, crumb, backHref, extra) {
+    return '<div class="pagehead"><a class="back" href="' + backHref + '" aria-label="Back">' + icon('back') + '</a>' +
+      '<div><div class="crumb">' + esc(crumb) + '</div><h2>' + esc(title) + '</h2></div>' + (extra || '') + '</div>';
+  }
+  function statTiles(list, color) {
+    return list.length ? '<div class="stats">' + list.map(function (x) {
+      return '<div class="stat" style="--c:' + esc(cvar(x.color || color)) + '"><div class="label">' + esc(x.label) + '</div><div class="v ' + (x.cls || '') + '">' + esc(x.value) + '</div>' +
+        (x.sub ? '<div class="muted" style="font-size:13px">' + esc(x.sub) + '</div>' : '') + '</div>';
+    }).join('') + '</div>' : '';
+  }
+  function card(title, body, color) {
+    return '<div class="card"' + (color ? ' style="--c:' + esc(cvar(color)) + '"' : '') + '><h3 class="label">' + esc(title) + '</h3>' + body + '</div>';
+  }
+  function tasksBody(s, title) {
+    return statTiles(s.stats, s.color) + card(title || 'To-do checklist', checklist(s.rows, 'Nothing open. your AI or you can add items to the Sheet.'), s.color);
+  }
+  function seg(color) {
+    return '<div class="seg" style="--c:' + cvar(color) + '">' + [7, 28, 90].map(function (n) {
+      return '<button class="' + (RANGE === n ? 'on' : '') + '" onclick="RANGE=' + n + ';route()">' + n + 'D</button>';
+    }).join('') + '</div>';
+  }
+
+  // ---------- pages ----------
+  function home(d) {
+    var st = d.strip, nx = st.nextUp;
+    var nc = nx ? cvar((CATS[nx.cat] || CATS.other)[0]) : 'var(--muted)';
+    var strip = '<div class="strip">' +
+      '<div class="cell next" style="--c:' + nc + '"><div class="label">Next up</div><div class="big">' + esc(nx ? nx.title : 'Nothing scheduled') + '</div>' +
+        '<div class="muted">' + esc(nx ? nx.day + ' · ' + nx.time : 'this week') + '</div></div>' +
+      '<a class="cell" href="#/school"><div class="label">Classes today</div><div class="big" style="color:var(--blue)">' + st.classesToday + '</div><div class="muted">' + esc(st.nextClass) + '</div></a>' +
+      '<a class="cell" href="#/school"><div class="label">Due this week</div><div class="big" style="color:var(--amber)">' + st.dueWeek + '</div><div class="muted">' + st.dueToday + ' due today</div></a>' +
+      '<div class="cell"><div class="label">Needs you</div><div class="big" style="color:' + (st.attention ? 'var(--red)' : 'var(--text)') + '">' + st.attention + '</div><div class="muted">blocked or waiting on a reply</div></div>' +
+      '</div>';
+    var onToday = {};
+    (d.todayList || []).forEach(function (x) { onToday[x.title] = true; });
+    var soon = d.due.filter(function (x) { return !onToday[x.title]; }); // today's items live in the to-do list
+    var two = '<div class="two">' + card('Today', timeline(d.schedule, true)) + '<div class="stack">' +
+      card('To-do today', checklist(d.todayList, 'All done for today.'), 'green') +
+      card('Due soon', rows(soon, 'Nothing else due in the next two days.')) + '</div></div>';
+    var week = '<div class="label sec-title">Rest of the week</div>' + weekView(d.week.slice(1)) + '<div style="height:26px"></div>';
+    var t = '<div class="label sec-title">Sections</div><div class="tiles">' + d.sections.map(function (s) {
+      var v = s.headline.compact && s.headline.value !== '-' ? num(+s.headline.value) : s.headline.value;
+      var spark = s.kind === 'brand' ? bars(sumByDay(s.platforms, 28), cvar(s.color), 'spark') : '';
+      return tile('#/' + s.id, s.color, s.icon, s.name, v, s.headline.label, s.summary, s.badge, s.tone, spark);
+    }).join('') + '</div>';
+    return strip + two + week + t;
+  }
+
+  function sectionPage(s, sub) {
+    var head = pageHead(s.name, 'Home /', '#/');
+    if (s.kind === 'brand') return sub ? platformPage(s, sub) : brandPage(s);
+    if (s.kind === 'school') return schoolPage(s, sub);
+    if (s.kind === 'clubs') return clubsPage(s, sub);
+    if (s.id === 'betting') return bettingPage(s, head);
+    if (s.kind === 'internships') return internPage(s, sub);
+    if (s.kind === 'news') return newsPage(s, sub);
+    if (s.kind === 'misc') {
+      var pal = ['pink', 'violet', 'cyan', 'amber', 'green', 'orange', 'blue'];
+      return head + statTiles(s.stats, s.color) + '<div class="two">' +
+        card('This week', evCards(s.events.map(function (x, i) { return { title: x.title, sub: x.sub, right: x.right, color: pal[i % pal.length] }; }), 'Nothing else on the calendar.'), s.color) +
+        card('To-do checklist', checklist(s.rows, 'Nothing open. Add a "Misc" item to the Sheet (e.g. haircut).'), s.color) + '</div>';
+    }
+    return head + tasksBody(s);
+  }
+
+  function schoolPage(s, sub) {
+    var slug = function (k) { return k.course.replace(/ /g, '').toLowerCase(); };
+    var k = s.classes.filter(function (x) { return slug(x) === sub; })[0];
+    if (k) {
+      var kc = k.color || s.color;
+      return pageHead(k.course, 'Home / School /', '#/school') + (k.name ? '<div class="muted" style="margin:-8px 0 16px">' + esc(k.name) + '</div>' : '') +
+        statTiles([{ label: 'Due · next 7 days', value: String(k.assignments.length) }, { label: 'Next class', value: k.next || '-' }], kc) +
+        '<div class="two">' + card('Assignments · next 7 days', checklist(k.assignments, 'Nothing due this week.'), kc) +
+        card('Class times · this week', evCards(k.meetings, 'No classes this week.', kc, true), kc) + '</div>';
+    }
+    var t = s.classes.length ? tiles(s.classes.map(function (x) {
+      var n = x.assignments.length, soon = x.assignments.filter(function (a) { return a.days <= 1; }).length;
+      return tile('#/school/' + slug(x), x.color || s.color, 'school', x.course, String(n), 'due 7D', x.next ? 'next class ' + x.next : (x.name || 'no class this week'),
+        soon ? soon + ' due soon' : n ? n + ' due' : 'clear', soon ? 'warn' : n ? 'ok' : 'idle');
+    })) : '';
+    var isSchool = function (e) { return e.cat === 'school'; };
+    return pageHead(s.name, 'Home /', '#/') + t + '<div class="two">' + card('Classes today', timeline(s.schedule, false, true)) +
+      card('Assignments · next 7 days', checklist(s.assignments, 'No assignments due this week.')) + '</div>' +
+      '<div class="label sec-title">This week</div>' + weekView(DATA.week, isSchool, true) + '<div style="height:22px"></div>' +
+      (s.rows.length || s.stats.length ? tasksBody(s, 'Classwork checklist') : '');
+  }
+
+  var CLUB_COLORS = { cluba: 'blue', clubb: 'amber', clubc: 'violet' };
+  function clubsPage(s, sub) {
+    var cur = s.clubs.filter(function (c) { return c.id === sub; })[0];
+    if (!cur) {
+      return pageHead(s.name, 'Home /', '#/') + tiles(s.clubs.map(function (c) {
+        var m = c.meetings[0];
+        return tile('#/clubs/' + c.id, CLUB_COLORS[c.id] || s.color, 'users', c.name, String(c.meetings.length), 'meetings 14D',
+          m ? 'next: ' + m.right + ' · ' + m.title : 'no meetings scheduled', c.rows.length ? c.rows.length + ' to do' : 'all clear', c.rows.length ? 'warn' : 'ok');
+      })) + (s.general.length ? card('General club work', checklist(s.general), s.color) : '');
+    }
+    var col = CLUB_COLORS[cur.id] || s.color;
+    return pageHead(cur.name, 'Home / Clubs /', '#/clubs') + statTiles(cur.stats, col) + '<div class="two">' +
+      card('Meetings · next 14 days', evCards(cur.meetings, 'No ' + cur.name + ' events on the calendar.', col, true), col) +
+      card('To-do checklist', checklist(cur.rows, 'Nothing open. Add items with area "' + cur.name + '".'), col) + '</div>';
+  }
+
+  var STAGES = { applied: ['green', 'Applied'], interview: ['violet', 'Interviewing'], offer: ['amber', 'Offer'], rejected: ['red', 'Rejected'] };
+  function internPage(s, sub) {
+    var p = s.programs, apps = s.apps || [];
+    var stage = function (st) { return apps.filter(function (a) { return a.stage === st; }); };
+    var appList = function (list) {
+      return list.length ? list.map(function (a) {
+        var st = STAGES[a.stage];
+        return '<div class="ev2" style="--c:' + cvar(st[0]) + '"><div class="d">' + esc(a.dated ? short(a.at) : 'no date') + '</div>' +
+          '<div class="split"><div><div class="t">' + esc(a.title) + '</div>' + (a.sub ? '<div class="s">' + esc(a.sub) + '</div>' : '') + '</div>' +
+          '<span class="pill c">' + esc(st[1]) + '</span></div></div>';
+      }).join('') : empty('Nothing here yet. your AI adds these as Internships items with a status like "applied", "interview", "offer" or "rejected".');
+    };
+    var upcoming = s.deadlines.map(function (x) { return { title: x.title.replace(/^internships?\s*[—–-]\s*/i, ''), sub: x.sub, right: x.right }; });
+    var pages = {
+      applied: ['Internships applied to', 'blue', appList(apps)],
+      upcoming: ['Upcoming deadlines & events', 'orange', evCards(upcoming, 'Nothing on the calendar in the next 14 days.', 'orange', true)],
+      interview: ['Interviewing', 'amber', appList(stage('interview'))],
+      offer: ['Offers', 'green', appList(stage('offer'))],
+      rejected: ['Rejections', 'red', appList(stage('rejected'))],
+      exploratory: ['Exploratory programs', 'teal', evCards(s.exploratory || [], 'None yet. Programs you join show here (from your calendar, or items with area "Exploratory Programs").', 'teal', true)],
+      programs: ['Open programs (' + p.open + ')', 'cyan', p.error ? empty(p.error) : evCards(p.list.map(function (x) {
+        return { title: x.title, sub: [x.sub, x.status].filter(Boolean).join(' · '), right: x.dated ? 'Due ' + x.right : x.right, url: x.url, color: x.dated ? 'orange' : 'cyan' };
+      }), 'Nothing open right now.')]
+    };
+    if (pages[sub]) return pageHead(pages[sub][0], 'Home / Internships /', '#/internships') + '<div class="card" style="--c:' + cvar(pages[sub][1]) + '">' + pages[sub][2] + '</div>';
+    var n = function (st) { return String(stage(st).length); };
+    var first = function (st, none) { return stage(st)[0] ? stage(st)[0].title : none; };
+    var next = upcoming[0];
+    return pageHead(s.name, 'Home /', '#/') + tiles([
+      tile('#/internships/applied', 'green', 'briefcase', 'Internships applied to', String(apps.length), 'total', apps[0] ? 'latest: ' + apps[0].title : 'none yet', 'view all', 'ok', '', 'wide'),
+      tile('#/internships/upcoming', 'orange', 'calendar', 'Upcoming deadlines', String(upcoming.length), 'next 14D', next ? next.right + ' · ' + next.title : 'nothing scheduled', upcoming.length ? 'soon' : 'clear', upcoming.length ? 'warn' : 'idle'),
+      tile('#/internships/interview', 'violet', 'users', 'Interviewing', n('interview'), '', first('interview', 'none yet'), 'in progress', 'idle'),
+      tile('#/internships/offer', 'amber', 'check', 'Offers', n('offer'), '', first('offer', 'none yet'), 'accepted', 'ok'),
+      tile('#/internships/rejected', 'red', 'x', 'Rejections', n('rejected'), '', first('rejected', 'none'), 'closed', 'idle'),
+      tile('#/internships/exploratory', 'teal', 'sparkles', 'Exploratory programs', String((s.exploratory || []).length), 'joined', (s.exploratory || [])[0] ? s.exploratory[0].title : 'none yet', 'programs', 'ok'),
+      tile('#/internships/programs', 'cyan', 'list', 'Open programs', String(p.open || 0), 'to apply', p.list[0] ? p.list[0].title + ' · ' + (p.list[0].dated ? 'due ' : '') + p.list[0].right : 'nothing open', p.error ? 'error' : 'tracker', p.error ? 'bad' : 'ok')
+    ]) + tasksBody(s);
+  }
+
+  var FEED_COLORS = ['amber', 'cyan', 'violet', 'pink', 'green', 'orange', 'blue'];
+  function newsPage(s, sub) {
+    var fc = function (i) { return cvar(FEED_COLORS[i % FEED_COLORS.length]); };
+    var story = function (x, c, k) {
+      var inner = '<div class="k"><span>' + esc(k) + '</span><span>' + esc(x.at ? ago(x.at) + ' ago' : '') + '</span></div><div class="t">' + esc(x.title) + '</div>';
+      return x.url ? '<a class="story" style="--c:' + c + '" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + inner + '</a>'
+                   : '<div class="story" style="--c:' + c + '">' + inner + '</div>';
+    };
+    var i = +sub, f = sub ? s.feeds[i] : null;
+    if (f) {
+      return pageHead(f.name, 'Home / News /', '#/news') + (f.error ? empty(f.error) : f.items.length ? f.items.map(function (x, n) {
+        return story(x, fc(i), '#' + (n + 1) + (x.source && x.source !== f.name ? ' · ' + x.source : ''));
+      }).join('') : empty('No stories.'));
+    }
+    var tops = s.feeds.map(function (f, i) { return f.items[0] ? story(f.items[0], fc(i), f.name + ' · top story') : ''; }).join('');
+    return pageHead(s.name, 'Home /', '#/') + tiles(s.feeds.map(function (f, i) {
+      return tile('#/news/' + i, FEED_COLORS[i % FEED_COLORS.length], 'news', f.name, String(f.items.length), 'stories',
+        f.items[0] ? f.items[0].title : (f.error || 'no stories'), f.error ? 'error' : 'read', f.error ? 'bad' : 'ok');
+    })) + (tops ? '<div class="label sec-title">Top stories</div><div class="grid2">' + tops + '</div>' : '');
+  }
+
+  function brandPage(s) {
+    var t = tiles(s.platforms.map(function (p) {
+      var c = PLAT_COLOR[p.id], live = p.status === 'live';
+      var v = live ? inRange(p.views, 28) : [];
+      return tile('#/' + s.id + '/' + p.id, c, p.id, p.name, live ? num(p.audience) : '-', live ? p.audienceLabel : '',
+        live ? (p.handle || '') + (v.length ? ' · ' + num(v.reduce(function (n, x) { return n + x.v; }, 0)) + ' ' + p.viewsLabel.toLowerCase() + ' 28D' : '') : p.note,
+        p.status, live ? 'ok' : p.status === 'error' ? 'bad' : 'idle', bars(v, cvar(c), 'spark'));
+    }));
+    return pageHead(s.name, 'Home /', '#/') + t + tasksBody(s);
+  }
+
+  var SORTS = [['new', 'Newest'], ['views', 'Most views'], ['likes', 'Most likes'], ['comments', 'Most comments']];
+  var SORT = 'new';
+  function platformPage(s, pid) {
+    var p = s.platforms.filter(function (x) { return x.id === pid; })[0];
+    if (!p) return brandPage(s);
+    var c = PLAT_COLOR[p.id];
+    var head = pageHead(p.name, 'Home / ' + s.name + ' /', '#/' + s.id, p.status === 'live' ? seg(c) : '');
+    if (p.status !== 'live') return head + '<div class="card">' + '<div class="muted">' + esc(p.note) + '</div></div>';
+    var v = inRange(p.views, RANGE), a = inRange(p.aud, RANGE);
+    var vSum = v.reduce(function (n, x) { return n + x.v; }, 0);
+    var aChange = a.length > 1 ? a[a.length - 1].v - a[0].v : null;
+    var waiting = empty('Collecting data. This fills in a little more each day.');
+    var stats = [{ label: p.audienceLabel, value: num(p.audience), color: c }].concat(p.totals.map(function (t) { return { label: t.label, value: num(t.value), color: c }; }))
+      .concat([{ label: p.viewsLabel + ' · ' + RANGE + 'D', value: v.length ? num(vSum) : '-', color: c },
+               { label: p.audienceLabel + ' · ' + RANGE + 'D', value: aChange === null ? '-' : (aChange > 0 ? '+' : '') + num(aChange), color: c, cls: aChange > 0 ? 'pos' : aChange < 0 ? 'neg' : '' }]);
+    var posts = p.recent.slice().reverse(); // oldest -> newest for the per-post charts
+    var perPost = function (i) { return posts.filter(function (r) { return r.nums[i] && r.nums[i].value != null; }).map(function (r) { return { d: short(r.published) + ' ' + r.title, v: r.nums[i].value }; }); };
+    var postAx = function (y) { return { y: y, x: 'Posts, oldest to newest', first: short(posts[0].published), last: short(posts[posts.length - 1].published) }; };
+    var charts = '<div class="grid2">' +
+      card(p.viewsLabel + ' per day', bars(v, cvar(c), '', { y: p.viewsLabel }) || waiting, c) +
+      card(p.audienceLabel + ' over time', line(a, cvar(c), { y: p.audienceLabel }) || waiting, c) +
+      (posts.length ? card('Views by post · last ' + posts.length, bars(perPost(0), cvar(c), '', postAx('Views')) || empty('No view counts yet.'), c) +
+        card('Likes by post', bars(perPost(1), cvar(c), '', postAx('Likes')) || empty('No like counts yet.'), c) : '') + '</div>';
+    var idx = { views: 0, likes: 1, comments: 2 }[SORT];
+    var order = p.recent.slice();
+    if (idx !== undefined) order.sort(function (x, y) { return ((y.nums[idx] || {}).value || 0) - ((x.nums[idx] || {}).value || 0); });
+    var shown = idx === undefined ? 0 : idx; // the one number column kept on phones
+    var sel = '<select class="sel" aria-label="Sort posts" onchange="SORT=this.value;route()">' + SORTS.map(function (o) {
+      return '<option value="' + o[0] + '"' + (SORT === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+    }).join('') + '</select>';
+    var list = p.recent.length ? '<div class="card" style="--c:' + cvar(c) + '"><div class="ch2"><h3 class="label">Latest posts</h3>' + sel + '</div>' + order.map(function (r) {
+      return '<a class="vid" href="' + esc(r.url) + '" target="_blank" rel="noopener"><div><div style="font-weight:500">' + esc(r.title) + '</div>' +
+        '<div class="dim" style="font-size:12px">' + esc(short(r.published)) + '</div></div>' +
+        r.nums.map(function (n, i) { return '<div class="n' + (i !== shown ? ' x' : '') + (i === idx ? ' on' : '') + '">' + num(n.value) + '<span>' + esc(n.label.toUpperCase()) + '</span></div>'; }).join('') + '</a>';
+    }).join('') + '</div>' : '';
+    return head + statTiles(stats, c) + charts + list + (p.note ? '<div class="note">' + esc(p.note) + '</div>' : '');
+  }
+
+  function bettingPage(s, head) {
+    var b = s.betting;
+    if (!b.days.length) return head + card('No entries yet', '<div class="muted">Have your AI send days with action "bet" (see README.md).</div>') + tasksBody(s);
+    var stats = [
+      { label: 'Cash profit', value: money(b.cashProfit), sub: 'balance + withdrawn - deposited', cls: b.cashProfit >= 0 ? 'pos' : 'neg' },
+      { label: 'Entry profit', value: money(b.entryProfit), sub: b.entries + ' entries', cls: b.entryProfit >= 0 ? 'pos' : 'neg' },
+      { label: 'Paid-out rate', value: b.rate == null ? '-' : (b.rate * 100).toFixed(1) + '%', sub: 'entries that paid' },
+      { label: 'Best day', value: b.best ? money(b.best.n) : '-', sub: b.best ? short(b.best.d + 'T12:00') : '', cls: 'pos' }
+    ];
+    var months = {};
+    b.days.forEach(function (x) { (months[x.d.slice(0, 7)] = months[x.d.slice(0, 7)] || {})[x.d] = x; });
+    var cal = Object.keys(months).sort().reverse().map(function (m) {
+      var first = new Date(+m.slice(0, 4), +m.slice(5) - 1, 1), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+      var tot = Object.keys(months[m]).reduce(function (t, k) { return t + months[m][k].n; }, 0);
+      var cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (x) { return '<div class="cal-dow">' + x + '</div>'; }).join('');
+      for (var i = 0; i < first.getDay(); i++) cells += '<div></div>';
+      for (var dd = 1; dd <= n; dd++) {
+        var x = months[m][m + '-' + ('0' + dd).slice(-2)];
+        cells += '<div class="cal-cell ' + (x ? (x.n >= 0 ? 'pos' : 'neg') : '') + '"><span>' + dd + '</span>' + (x ? '<b>' + (x.n >= 0 ? '+' : '-') + Math.abs(x.n).toFixed(2) + '</b>' : '') + '</div>';
+      }
+      return '<div class="cal-month"><div class="cal-head"><span>' + esc(first.toLocaleDateString([], { month: 'long', year: 'numeric' })) + '</span>' +
+        '<span class="' + (tot >= 0 ? 'pos' : 'neg') + '">' + money(tot) + '</span></div><div class="cal-grid">' + cells + '</div></div>';
+    }).join('');
+    return head + statTiles(stats, s.color) + '<div class="grid2">' +
+      card('Profit over time', signed(b.days.map(function (x) { return { d: x.d, v: x.c }; }), 'line', { y: 'Running profit ($)', fmt: money })) +
+      card('Daily net', signed(b.days.map(function (x) { return { d: x.d, v: x.n }; }), 'bars', { y: 'Net per day ($)', fmt: money })) + '</div>' +
+      card('Calendar', cal) + '<div style="height:16px"></div>' + tasksBody(s);
+  }
+
+  // ---------- routing ----------
+  function route() {
+    if (!DATA) return;
+    var parts = location.hash.replace(/^#\/?/, '').split('/');
+    var s = DATA.sections.filter(function (x) { return x.id === parts[0]; })[0];
+    CK = [];
+    $('view').innerHTML = s ? sectionPage(s, parts[1]) : home(DATA);
+    var ph = $('view').querySelector('.pagehead');
+    if (s && ph) {
+      var club = s.kind === 'clubs' ? s.clubs.filter(function (c) { return c.id === parts[1]; })[0] : null;
+      ph.insertAdjacentHTML('afterend', quickLinks(club ? club.links : s.links, club ? CLUB_COLORS[club.id] : s.color, club ? club.name : s.name));
+    }
+    $('app').classList.toggle('sub', !!s);
+    var dockItems = [{ id: '', name: 'Home', icon: 'home', color: 'blue' }].concat(DATA.sections);
+    $('dock').innerHTML = dockItems.map(function (x) {
+      var on = (s ? s.id : '') === x.id;
+      return '<a href="#/' + x.id + '" class="' + (on ? 'on' : '') + '" style="--c:' + cvar(x.color) + '">' + icon(x.icon) +
+        '<span>' + esc(SHORT[x.id] || x.name) + '</span></a>';
+    }).join('');
+    var lu = DATA.lastUpdate;
+    $('updated').innerHTML = '<span class="dot"></span>' + esc(lu
+      ? 'Sheet updated ' + new Date(lu.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + (lu.source ? ' by ' + lu.source : '')
+      : 'Live · calendar synced');
+  }
+  function tick() {
+    var n = new Date(), h = n.getHours();
+    $('clock').textContent = n.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, '');
+    $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (NAME ? ', ' + NAME : '');
+    $('when').innerHTML = '<b>' + esc(n.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })) + '</b>';
+  }
+
+  window.addEventListener('hashchange', function () { route(); window.scrollTo(0, 0); });
+  $('keyBtn').onclick = function () { key = $('keyInput').value.trim(); if (key) load(); };
+  $('keyInput').onkeydown = function (e) { if (e.key === 'Enter') $('keyBtn').onclick(); };
+  tick(); setInterval(tick, 15000);
+  load(); setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>
