@@ -1,7 +1,7 @@
 # Personal dashboard: how it works and how to build your own
 
 A personal dashboard that works on a phone and a computer. It pulls in your Google Calendar, Canvas assignments,
-YouTube stats, Instagram, betting results, internship applications and a morning news brief, and an AI assistant
+other daily activities you want to add, and an AI assistant
 can update it for you. It's free to run: everything lives in your own Google account.
 
 ## What it looks like
